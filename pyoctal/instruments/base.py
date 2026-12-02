@@ -140,7 +140,7 @@ class BaseInstrument:
             if value not in cond: # check the value is in a List/Tuple
                 raise ValueError(f"Error code {PARAM_INVALID_ERR:x}: \
                                  {error_message[PARAM_INVALID_ERR]}.\n \
-                                 \nPlease select one of the values: {[', '.join(val) for val in cond]}")
+                                 \nPlease select one of the values: {', '.join(str(val) for val in cond)}")
 
 
     def write(self, cmd):

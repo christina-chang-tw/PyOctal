@@ -31,14 +31,14 @@ class Keithley6487(BaseInstrument):
         return self.query("read?")
 
     ## Detector Commands ######################################
-    def set_detect_mode(self, mode: str="current"):
-        """ Set the detector mode. """
-        self.value_check(mode.lower(), ("curr",))
-        self.write(f"sense:function {mode}")
+    def set_detect_mode(self, mode: str="curr"):
+        """ Set the detector mode. The 6487 only has the current function. """
+        self.value_check(mode.lower(), ("curr", "current"))
+        self.write(f"sense:function '{mode}'")
 
     def set_detect_autorange(self, state: bool):
         """ Set the detector current autorange. """
-        self.write(f"sense:current:auto {state}")
+        self.write(f"sense:current:range:auto {int(state)}")
 
     def set_detect_curr_range(self, crange: float):
         """ Set the detector current range. """
@@ -46,8 +46,12 @@ class Keithley6487(BaseInstrument):
         self.write(f"sense:current:range {crange}")
 
     def set_detect_ohms_state(self, state: bool):
-        """ Set the detector damping state. """
-        self.write(f"sense:damping:ohms:state {state}")
+        """ Enable or disable ohms (V/I) readings. """
+        self.write(f"sense:ohms:state {int(state)}")
+
+    def set_detect_damping_state(self, state: bool):
+        """ Enable or disable the analogue filter damping. """
+        self.write(f"sense:current:damping:state {int(state)}")
 
     def get_detect_data(self):
         """ Get the detector data. """
@@ -57,7 +61,7 @@ class Keithley6487(BaseInstrument):
     ## Laser Commands ######################################
     def set_output_state(self, state: bool):
         """ Set the voltage output state. """
-        self.write(f"source:voltage:state {state}")
+        self.write(f"source:voltage:state {int(state)}")
 
     def set_volt_range(self, r: int):
         """ Set the laser voltage range. """
@@ -70,8 +74,8 @@ class Keithley6487(BaseInstrument):
         self.write(f"source:voltage:level {volt}")
 
     def set_volt_ilim(self, curr_lim: float):
-        """ Set the laser current limit. """
-        self.value_check(curr_lim, (-500, 500))
+        """ Set the voltage source current limit [A] (25 uA to 25 mA). """
+        self.value_check(curr_lim, (1e-6, 0.0251))
         self.write(f"source:voltage:ilimit {curr_lim}")
 
     def get_volt(self) -> float:
@@ -82,10 +86,10 @@ class Keithley6487(BaseInstrument):
 
     ## System Commands ######################################
     def set_sys_zch_state(self, state: bool):
-        self.write(f"system:zcheck:state {state}")
+        self.write(f"system:zcheck:state {int(state)}")
 
     def set_sys_zcor_state(self, state: bool):
-        self.write(f"system:zcorrect:state {state}")
+        self.write(f"system:zcorrect:state {int(state)}")
 
     def set_sys_zcor_acq(self):
         self.write("system:zcorrect:acquire")
@@ -148,8 +152,10 @@ class Keithley6487(BaseInstrument):
 
 
 def main():
-    instr = Keithley6487("GPIB0::22::INSTR")
-    instr.set_laser_volt(5)
+    rm = ResourceManager()
+    instr = Keithley6487(rm=rm)
+    instr.connect(addr="GPIB0::22::INSTR")
+    instr.set_volt(5)
 
 
 if __name__ == "__main__":

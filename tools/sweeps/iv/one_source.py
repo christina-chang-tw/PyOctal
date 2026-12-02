@@ -21,22 +21,22 @@ def run_6487(rm: ResourceManager, vs_config: dict, filename: Path):
     vs.set_volt(0)
     vs.set_output_state(1)
 
-    voltages = np.linspace(vs_config["start"],
-                           vs_config["stop"] + vs_config["step"], vs_config["step"])
+    voltages = np.arange(vs_config["start"],
+                         vs_config["stop"] + vs_config["step"] / 2, vs_config["step"])
 
     currents = []
 
     for volt in tqdm(voltages):
-        vs.set_laser_volt(volt)
+        vs.set_volt(volt)
 
         # make sure that the voltage is stable
-        while abs(vs.get_laser_volt() - volt) > 0.001:
+        while abs(vs.get_volt() - volt) > 0.001:
             time.sleep(0.1)
 
         currents.append(vs.meas_curr()) # measure current and append
 
-    vs.set_laser_volt(0)
-    vs.set_laser_state(0) # turn the laser off
+    vs.set_volt(0)
+    vs.set_output_state(0) # turn the voltage source off
 
     pd.DataFrame({"Voltage [V]": voltages, "Current [A]": currents}).to_csv(filename)
     rm.close()
@@ -61,8 +61,8 @@ def run_E3640A(rm: ResourceManager, pm_config: Dict, filename: Path):
     pm.set_volt(0)
     pm.set_output_state(1) # turn the output on
 
-    voltages = np.linspace(pm_config["start"],
-                           pm_config["stop"] + pm_config["step"], pm_config["step"])
+    voltages = np.arange(pm_config["start"],
+                         pm_config["stop"] + pm_config["step"] / 2, pm_config["step"])
 
     currents = []
     pm.set_params(pm_config["stop"], 0.1)
@@ -98,8 +98,8 @@ def run_2400(rm: ResourceManager, smu_config: Dict, folder: Path):
     smu.set_laser_volt(0)
     smu.set_laser_state(1) # turn the laser on
 
-    voltages = np.linspace(smu_config["start"],
-                           smu_config["stop"] + smu_config["step"], smu_config["step"])
+    voltages = np.arange(smu_config["start"],
+                         smu_config["stop"] + smu_config["step"] / 2, smu_config["step"])
 
     df = pd.DataFrame()
     currents = []
@@ -126,12 +126,8 @@ def run_2400(rm: ResourceManager, smu_config: Dict, folder: Path):
 def main():
     """ Entry point."""
     rm = ResourceManager()
-    path = Path(r"data")
-
-    if path.is_dir():
-        makedirs(path, exist_ok=True)
-    else:
-        makedirs(path.parent, exist_ok=True)
+    path = Path(r"data") # folder for the results
+    makedirs(path, exist_ok=True)
 
     # vs_config = {
     #     "addr": "GPIB0::1::INSTR",
@@ -154,7 +150,9 @@ def main():
     #     "step": 0.01, # [V]
     # }
 
-    run_E3640A(rm, pm_config, path)
+    run_E3640A(rm, pm_config, path / "E3640A_iv.csv")
+    # run_6487(rm, vs_config, path / "6487_iv.csv")
+    # run_2400(rm, smu_config, path)
 
 if __name__ == "__main__":
     main()
