@@ -382,7 +382,7 @@ class Agilent816xB(BaseInstrument):
         self.set_unit(source="dBm", sensor="Watt")
 
         # laser setup
-        if power is None:
+        if power is not None:
             self.set_laser_pow(power=power)
         self.set_laser_wav(wavelength=start)
         self.set_laser_state(state=1)

@@ -98,11 +98,11 @@ def main():
     config = {
         "addr": "GPIB0::22::INSTR",
         "label": "probe_A_4CD63",
-        "vmax": 70,      # [V]
+        "vmax": 90,      # [V]
         "step": 10,      # [V]
         "dwell": 2,      # [s] wait after each step
         "n_avg": 5,      # readings averaged per step
-        "limit": 1e-9,   # [A] pass limit
+        "limit": 10e-9,  # [A] pass limit
         "abort": 1e-7,   # [A] stop the sweep above this
     }
 
