@@ -86,8 +86,7 @@ def run_curr(rm: ResourceManager, amp_config: dict,
     amp.set_all_curr(curr=0)
     amp.set_output_state(state=1)
     
-    ilme = KeysightILME()
-    ilme.connect(config_path=ilme_config)
+    ilme = KeysightILME(config_path=ilme_config)
 
     if prediction:
         loss_2d_arr = np.zeros(shape=(ilme.get_dpts(), len(currents)))

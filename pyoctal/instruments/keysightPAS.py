@@ -26,38 +26,34 @@ class BasePAS:
         self.engine_mgr = win32com.client.Dispatch(server_addr)
         # List all engines running
         self.engine_ids = self.engine_mgr.EngineIDs
-        self.connect(config_path)
+        self.connect(config, config_path)
 
     def connect(self, config: dict, config_path: Path):
         """ Connect to the engine. """
-        # always connect to the first engine
+        # use the first running engine, or start a new one
         if self.engine_ids:
             self.engine = self.engine_mgr.OpenEngine(self.engine_ids[0])
-            if config:
-                self.engine.WavelengthStart = config.get("start", 0)*1e-09
-                self.engine.WavelengthStop = config.get("stop", 0)*1e-09
-                self.engine.WavelengthStep = config.get("step", 0)*1e-012
-                self.engine.TLSPower = pow(10, (config.get("power", 0)/10))*1e-03
-                self.engine.NumberOfScans = pow(10, (config.get("number of scans", 0)/10))*1e-03
-                # self.engine.PWMRanges = pow(10, (config.get("power range", 0)/10))*1e-03
-                self.engine.RangeDecrement = pow(10, (config.get("power decrement", 0)/10))*1e-03
-                self.engine.SweepRate = config.get("sweep rate", -1)
-                
-                
         else:
             self.engine = self.engine_mgr.NewEngine()
-            print(config_path)
-            if config_path:
-                self.load_configuration(config_path.absolute())
-        
-            self.activate()
-            activating = 0
-            start = time.time()
 
-            # Check engine activation status
-            while activating == 0:
-                time.sleep(0.5) 
-                activating = self.engine_state()
+        if config_path:
+            self.load_configuration(config_path.absolute())
+
+        if config:
+            self.engine.WavelengthStart = config.get("start", 0)*1e-09
+            self.engine.WavelengthStop = config.get("stop", 0)*1e-09
+            self.engine.WavelengthStep = config.get("step", 0)*1e-012
+            self.engine.TLSPower = pow(10, (config.get("power", 0)/10))*1e-03
+            self.engine.NumberOfScans = config.get("number of scans", 1)
+            self.engine.RangeDecrement = config.get("power decrement", 10)
+            self.engine.SweepRate = config.get("sweep rate", -1)
+
+        # activate the engine if it is not active yet
+        if not self.engine_state():
+            self.activate()
+            start = time.time()
+            while not self.engine_state():
+                time.sleep(0.5)
                 if time.time() - start > 30:
                     raise TimeoutError("Timeout error: check devices connection")
 
@@ -245,10 +241,10 @@ class KeysightILME(BasePAS):
             Column name 
         """
 
-        # Wait for the sweep to finish
-        while busy is True:
+        # Wait for the sweep to finish (short pause first so Busy has time to go high)
+        time.sleep(0.5)
+        while self.engine.Busy:
             time.sleep(0.1)
-            busy = self.engine.Busy
 
         IOMRFile = self.engine.MeasurementResult
         IOMRGraph = IOMRFile.Graph("RXTXAvgIL")

@@ -20,8 +20,6 @@ def run_ring_assisted_mzi_res_mapping(rm: ResourceManager, rpm_config: dict, hpm
     ring_pm = AgilentE3640A(rm=rm)
     ring_pm.connect(addr=rpm_config.pop("addr"))
     ilme = KeysightILME()
-    ilme.connect()
-    ilme.activate()
 
     # power in linear scale
     heater_powers = np.linspace(hpm_config["start"]**2, hpm_config["stop"]**2, num=hpm_config["npts"])
